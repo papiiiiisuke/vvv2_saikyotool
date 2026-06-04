@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VVV2 期待値シミュレーター V7.4 (完全安定版)</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; padding: 15px; background: #f4f6f9; color: #333; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h1 { font-size: 1.4rem; text-align: center; color: #1a1a1a; margin-bottom: 20px; }
+        .section { margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; }
+        .section-title { font-weight: bold; font-size: 1rem; color: #0056b3; margin-bottom: 10px; display: block; border-bottom: 2px solid #0056b3; padding-bottom: 5px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 5px; color: #495057; }
+        input[type="number"], select { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ced4da; border-radius: 6px; font-size: 1rem; }
+        .checkbox-group { display: flex; align-items: center; margin-top: 5px; }
+        .checkbox-group input { width: auto; margin-right: 10px; transform: scale(1.2); }
+        
+        .checkbox-list { max-height: 250px; overflow-y: auto; background: #fff; border: 1px solid #ced4da; border-radius: 6px; padding: 10px; }
+        .shisa-check { display: flex !important; align-items: center; font-size: 0.85rem; margin-bottom: 8px; font-weight: normal !important; color: #333; cursor: pointer; }
+        .shisa-check input { margin-right: 8px; transform: scale(1.1); width: auto; }
+        
+        button.primary-btn { width: 100%; padding: 15px; background: #e63946; color: white; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: background 0.2s; margin-top: 10px; }
+        button.primary-btn:hover { background: #d62828; }
+        #loading { display: none; text-align: center; font-weight: bold; color: #e63946; margin-top: 15px; }
+        
+        #result { margin-top: 20px; display: none; }
+        .best-box { padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 2px solid #28a745; background: #d4edda; color: #155724; transition: all 0.3s ease; }
+        .best-box.negative { border-color: #dc3545; background: #f8d7da; color: #721c24; }
+        .best-title { font-size: 0.85rem; font-weight: bold; margin-bottom: 5px; display: block; }
+        .best-strategy { font-size: 1.15rem; font-weight: bold; line-height: 1.4; }
+        
+        .sort-tabs { display: flex; margin-bottom: 10px; border-radius: 6px; overflow: hidden; border: 1px solid #ced4da; }
+        .sort-tab { flex: 1; padding: 8px; text-align: center; font-size: 0.85rem; cursor: pointer; background: #e9ecef; color: #495057; font-weight: bold; transition: background 0.2s; }
+        .sort-tab.active { background: #0056b3; color: white; border-color: #0056b3; }
+        
+        .rank-table { width: 100%; border-collapse: collapse; margin-top: 5px; background: white; font-size: 0.85rem; }
+        .rank-table th, .rank-table td { padding: 8px; border: 1px solid #dee2e6; text-align: center; }
+        .rank-table th { background: #e9ecef; font-weight: bold; }
+        .rank-row-0 { background: #fff3cd; font-weight: bold; } 
+        
+        .toggle-btn { width: 100%; padding: 10px; background: #6c757d; color: white; border: none; border-radius: 6px; font-size: 0.9rem; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .toggle-btn:hover { background: #5a6268; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>VVV2 期待値シミュレーター</h1>
+
+        <div class="section">
+            <span class="section-title">台の状態</span>
+            <div class="input-group">
+                <label>現在の周期 (1〜6)</label>
+                <input type="number" id="cycle" value="1" min="1" max="6">
+            </div>
+            <div class="input-group">
+                <label>現在のポイント</label>
+                <input type="number" id="pts" value="0" step="10">
+            </div>
+            <div class="input-group">
+                <label>現在のゲーム数</label>
+                <input type="number" id="games" value="0" step="10">
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="prev_600">
+                <label for="prev_600" style="margin:0;">前回の周期は600ptだった</label>
+            </div>
+            
+            <div class="input-group" style="margin-top: 15px;">
+                <label>演出示唆 (複数選択可)</label>
+                <div class="checkbox-list">
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="当該周期当選期待度50%"> 当該周期 当選期待度50%</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="2周期以内当選濃厚"> 2周期以内 当選濃厚</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="3周期以内当選濃厚"> 3周期以内 当選濃厚</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="天国濃厚"> 天国濃厚</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="6周期当選否定"> 6周期当選否定(5周期以内濃厚)</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="3周期以内80_2周期以内50"> 3周期以内80% ＆ 2周期以内50%</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="モードB以上期待度50%"> モードB以上 期待度50%</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="モードB以上期待度80%"> モードB以上 期待度80%</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="モードB以上濃厚"> モードB以上 濃厚</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="当該or次周期期待度66%"> 当該or次周期 期待度66%</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="モードB以上80_当該or次周期80"> モードB以上80% ＆ 当該or次周期80%</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="400pt以内発展濃厚"> 400pt以内発展濃厚</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="200pt以内発展濃厚_本前兆50%"> 200pt以内発展濃厚 ＆ 本前兆50%</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="100pt以内発展濃厚_本前兆80%"> 100pt以内発展濃厚 ＆ 本前兆80%</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="次回革命ボーナスかつ突破濃厚"> 次回革命ボーナス ＆ 突破濃厚</label>
+                    <label class="shisa-check"><input type="checkbox" name="shisa" value="次回革命ボーナスかつ突破期待度66%"> 次回革命ボーナス ＆ 突破期待度66%</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <span class="section-title">スルー回数</span>
+            <div class="input-group">
+                <label>ボーナス間 CZスルー回数</label>
+                <input type="number" id="cz_thru" value="0" min="0">
+            </div>
+            <div class="input-group">
+                <label>AT間 決戦ボーナススルー回数</label>
+                <input type="number" id="reg_thru" value="0" min="0" max="3">
+            </div>
+            <div class="input-group">
+                <label>AT間 合計スルー回数 (CZ＋決戦)</label>
+                <input type="number" id="total_thru" value="0" min="0">
+            </div>
+        </div>
+
+        <div class="section">
+            <span class="section-title">ホールの換金設定</span>
+            <div class="input-group">
+                <label>貸出設定 (1000円あたりの枚数)</label>
+                <input type="number" id="rent_rate" value="46">
+            </div>
+            <div class="input-group">
+                <label>交換率 (1000円あたりの枚数 / 例: 52)</label>
+                <input type="number" id="exchange_rate" value="52">
+            </div>
+            <div class="input-group">
+                <label>持ちメダル数 (貯玉・下皿)</label>
+                <input type="number" id="holding" value="0" step="50">
+            </div>
+        </div>
+
+        <button class="primary-btn" onclick="startSimulation()">この条件で解析を実行</button>
+        <div id="loading">全ヤメ時を並列解析中... (数秒かかります)</div>
+
+        <div id="result">
+            <div id="best-box" class="best-box">
+                <span class="best-title" id="best-title">推奨する最高の立ち回り</span>
+                <div class="best-strategy" id="best-strategy-text"></div>
+            </div>
+            
+            <div class="section" style="padding:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 5px;">
+                    <span style="font-size:0.9rem; font-weight:bold; color:#333;">期待値推移一覧</span>
+                </div>
+                
+                <div class="sort-tabs">
+                    <div class="sort-tab active" id="sort-ev" onclick="changeSort('ev')">期待値 順</div>
+                    <div class="sort-tab" id="sort-kw" onclick="changeSort('kw')">機械割 順</div>
+                </div>
+
+                <table class="rank-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 15%;">順位</th>
+                            <th style="width: 45%;">ヤメ条件の名称</th>
+                            <th style="width: 20%;">期待値</th>
+                            <th style="width: 20%;">機械割</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rank-table-body"></tbody>
+                </table>
+
+                <button id="toggle-view-btn" class="toggle-btn" onclick="toggleViewAll()">すべての立ち回りを見る ▼</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const PT_SPEED = 2.49; 
+        const PRE_STAGE_G = 35;
+        const CZ_PLAY_G = 20;  
+        const CEILING_G = 1500;
+        const CZ_WIN_RATE = 0.55;
+        const BIG_RATIO = 0.45;
+        const BIG_AT_RATE = 0.56;
+        const REG_AT_RATE = 0.46;
+        const NORMAL_IN = 3.0, NORMAL_OUT = 1.4709;
+        const REG_IN = 45.0, REG_OUT = 125.0;
+        const BIG_IN = 156.6, BIG_OUT = 626.6;
+        const AT_IN = 364.8, AT_OUT = 1337.8;
+        const PULLBACK_IN = 198.0, PULLBACK_OUT = 97.1;
+
+        const BAR_ALIGN_RATE = 1 / 682.0;
+        const DIRECT_AT_RATE = 0.03;
+        const RUNE_BIG_RATE = 0.069;
+        const RUNE_CZ_RATE = 0.341;
+        const RUNE_AVG_G = 25;
+
+        // 全12パターンの戦略
+        const STRATEGY_NAMES = [
+            "ATまたは革命ボーナス終了までツッパ",
+            "当該周期前兆確認ヤメ",
+            "次周期前兆確認ヤメ",
+            "2周期目まで前兆確認ヤメ",
+            "3周期目の前兆ハズレでヤメ (モードB否定)",
+            "各周期400pt超でヤメ(モードC否定)",
+            "1周期目非当選でヤメ (天国否定)",
+            "当該周期 100pt超でヤメ",
+            "当該周期 200pt超でヤメ",
+            "当該周期 400pt超でヤメ",
+            "CZ当選まで (CZ失敗でヤメ)",
+            "ボーナス当選まで (CZスルーしても続行)"
+        ];
+
+        let globalStrategyResults = []; 
+        let currentSortMode = 'ev';     
+        let showAllResults = false;     
+
+        function get_initial_mode() {
+            let r = Math.random();
+            if (r < 0.69) return "A"; else if (r < 0.94) return "B"; else if (r < 0.99) return "C"; else return "天国";
+        }
+        function get_next_mode(current_mode) {
+            let r = Math.random();
+            if (current_mode === "A") { if (r < 0.66) return "A"; else if (r < 0.95) return "B"; else if (r < 0.99) return "C"; else return "天国"; }
+            else if (current_mode === "B") { if (r < 0.66) return "B"; else if (r < 0.98) return "C"; else return "天国"; }
+            else if (current_mode === "C") { if (r < 0.57) return "C"; else return "天国"; }
+            else { if (r < 0.66) return "A"; else if (r < 0.97) return "B"; else if (r < 0.99) return "C"; else return "天国"; }
+        }
+        function estimate_mode_by_through(total_through) {
+            let mode = get_initial_mode(); for (let i = 0; i < total_through; i++) { mode = get_next_mode(mode); } return mode;
+        }
+        function get_target_cycle(mode) {
+            let r = Math.random();
+            if (mode === "A") { if (r < 0.14) return 1; else if (r < 0.43) return 2; else if (r < 0.47) return 3; else if (r < 0.62) return 4; else if (r < 0.75) return 5; else return 6; }
+            else if (mode === "B") { if (r < 0.05) return 1; else if (r < 0.18) return 2; else return 3; }
+            else if (mode === "C") { if (r < 0.11) return 1; else if (r < 0.29) return 2; else if (r < 0.43) return 3; else if (r < 0.55) return 4; else return 5; }
+            else return 1;
+        }
+        function get_target_pt(cycle, mode, prev_600pt) {
+            let r = Math.random();
+            if (cycle === 1) return (mode === "C" ? (r < 0.10 ? 100 : 200) : (r < 0.05 ? 100 : 200));
+            if (prev_600pt) {
+                if (mode === "A") { if (r < 0.16) return 100; else if (r < 0.47) return 200; else if (r < 0.53) return 300; else return 400; }
+                else if (mode === "B") { if (r < 0.20) return 100; else if (r < 0.52) return 200; else if (r < 0.83) return 300; else return 400; }
+                else { if (r < 0.38) return 100; else if (r < 0.77) return 200; else if (r < 0.80) return 300; else return 400; }
+            } else {
+                if (mode === "A") { if (r < 0.25) return 100; else if (r < 0.48) return 200; else if (r < 0.53) return 300; else if (r < 0.81) return 400; else if (r < 0.85) return 500; else return 600; }
+                else if (mode === "B") { if (r < 0.29) return 100; else if (r < 0.42) return 200; else if (r < 0.58) return 300; else if (r < 0.70) return 400; else if (r < 0.84) return 500; else return 600; }
+                else { if (r < 0.35) return 100; else if (r < 0.79) return 200; else if (r < 0.82) return 300; else return 400; }
+            }
+        }
+
+        function simulate_once(start_cycle, start_pt, start_g, cz_thru, reg_thru, total_thru, is_prev_600, strategy, selected_shisa) {
+            let current_cycle = start_cycle;
+            let current_pt = start_pt;
+            let total_g = start_g;
+            let current_cz_through = cz_thru;
+            let current_reg_through = reg_thru;
+            let current_total_through = total_thru;
+            let prev_600pt = is_prev_600;
+            let total_in = 0.0;
+            let total_out = 0.0;
+            
+            let r_map = {};
+            selected_shisa.forEach(s => {
+                r_map[s] = Math.random();
+                if (s === "モードB以上80_当該or次周期80") {
+                    r_map[s + "_mode"] = Math.random(); r_map[s + "_cycle"] = Math.random();
+                }
+            });
+
+            let attempt = 0;
+            let current_mode, hit_cycle, first_target_pt;
+            while (true) {
+                attempt++;
+                if (attempt > 10000) return null; 
+
+                current_mode = estimate_mode_by_through(current_total_through);
+                if (is_prev_600 && current_mode === "C") continue;
+                hit_cycle = get_target_cycle(current_mode);
+                if (hit_cycle < start_cycle) continue;
+                first_target_pt = get_target_pt(start_cycle, current_mode, prev_600pt);
+                if (first_target_pt < start_pt) continue;
+
+                let valid = true;
+                for (let s of selected_shisa) {
+                    let r = r_map[s];
+                    if (s === "当該周期当選期待度50%") {
+                        if ((r < 0.50 && hit_cycle !== start_cycle) || (r >= 0.50 && hit_cycle === start_cycle)) { valid = false; break; }
+                    } else if (s === "2周期以内当選濃厚") { 
+                        if (hit_cycle > start_cycle + 1) { valid = false; break; }
+                    } else if (s === "3周期以内当選濃厚") {
+                        if (hit_cycle > start_cycle + 2) { valid = false; break; }
+                    } else if (s === "天国濃厚") {
+                        if (hit_cycle !== 1) { valid = false; break; }
+                    } else if (s === "6周期当選否定") {
+                        if (hit_cycle > 5) { valid = false; break; }
+                    } else if (s === "3周期以内80_2周期以内50") {
+                        if (r < 0.50) { if (hit_cycle > start_cycle + 1) { valid = false; break; } }
+                        else if (r < 0.80) { if (hit_cycle !== start_cycle + 2) { valid = false; break; } }
+                        else { if (hit_cycle < start_cycle + 3) { valid = false; break; } }
+                    } else if (s === "モードB以上期待度50%") {
+                        if ((r < 0.50 && current_mode === "A") || (r >= 0.50 && current_mode !== "A")) { valid = false; break; }
+                    } else if (s === "モードB以上濃厚") {
+                        if (current_mode === "A") { valid = false; break; }
+                    } else if (s === "モードB以上期待度80%") {
+                        if ((r < 0.80 && current_mode === "A") || (r >= 0.80 && current_mode !== "A")) { valid = false; break; }
+                    } else if (s === "400pt以内発展濃厚") {
+                        if (first_target_pt > 400) { valid = false; break; }
+                    } else if (s === "200pt以内発展濃厚_本前兆50%") {
+                        if (first_target_pt > 200) { valid = false; break; }
+                        if ((r < 0.50 && hit_cycle !== start_cycle) || (r >= 0.50 && hit_cycle === start_cycle)) { valid = false; break; }
+                    } else if (s === "100pt以内発展濃厚_本前兆80%") {
+                        if (first_target_pt > 100) { valid = false; break; }
+                        if ((r < 0.80 && hit_cycle !== start_cycle) || (r >= 0.80 && hit_cycle === start_cycle)) { valid = false; break; }
+                    } else if (s === "当該or次周期期待度66%") {
+                        if ((r < 0.66 && hit_cycle > start_cycle + 1) || (r >= 0.66 && hit_cycle <= start_cycle + 1)) { valid = false; break; }
+                    } else if (s === "モードB以上80_当該or次周期80") {
+                        let rm = r_map[s + "_mode"], rc = r_map[s + "_cycle"];
+                        if ((rm < 0.80 && current_mode === "A") || (rm >= 0.80 && current_mode !== "A")) { valid = false; break; }
+                        if ((rc < 0.80 && hit_cycle > start_cycle + 1) || (rc >= 0.80 && hit_cycle <= start_cycle + 1)) { valid = false; break; }
+                    }
+                }
+                if (!valid) continue;
+                break;
+            }
+            
+            let initial_valid_mode = current_mode;
+            let current_cycle_target_pt = first_target_pt;
+            let shisa_bonus_used = false;
+            let has_shisa_big_win = selected_shisa.includes("次回革命ボーナスかつ突破濃厚");
+            let has_shisa_big_66 = selected_shisa.includes("次回革命ボーナスかつ突破期待度66%");
+
+            // メインシミュレーションループ（無限ループ完全排除版）
+            while (true) {
+                let shikiri_pt = null;
+                if (strategy === 5) shikiri_pt = 400; 
+                if (current_cycle === start_cycle) {
+                    if (strategy === 7) shikiri_pt = 100;
+                    if (strategy === 8) shikiri_pt = 200;
+                    if (strategy === 9) shikiri_pt = 400;
+                }
+
+                let is_shikiri_active = (shikiri_pt !== null && current_cycle_target_pt > shikiri_pt);
+                let max_pt_this_step = is_shikiri_active ? (shikiri_pt + 25) : current_cycle_target_pt;
+                
+                let pt_needed = Math.max(0, max_pt_this_step - current_pt);
+                let g_to_target = pt_needed / PT_SPEED;
+                let g_to_ceiling = CEILING_G - total_g;
+                let actual_target_g = Math.max(0, Math.min(g_to_target, g_to_ceiling));
+                
+                let next_bar_g = Math.floor(Math.log(Math.random()) / Math.log(1 - BAR_ALIGN_RATE)) + 1;
+
+                if (next_bar_g <= actual_target_g) {
+                    let g_spent = next_bar_g;
+                    total_g += g_spent; total_in += g_spent * NORMAL_IN; total_out += g_spent * NORMAL_OUT;
+                    current_pt += g_spent * PT_SPEED;
+
+                    if (Math.random() < DIRECT_AT_RATE) {
+                        total_in += AT_IN + PULLBACK_IN; total_out += AT_OUT + PULLBACK_OUT;
+                        break; 
+                    } else {
+                        total_g += RUNE_AVG_G; total_in += RUNE_AVG_G * NORMAL_IN; total_out += RUNE_AVG_G * NORMAL_OUT;
+                        let r_rd = Math.random();
+                        if (r_rd < RUNE_BIG_RATE) {
+                            total_in += BIG_IN; total_out += BIG_OUT;
+                            let at_win_rate = BIG_AT_RATE;
+                            if (!shisa_bonus_used) {
+                                if (has_shisa_big_win) at_win_rate = 1.0; if (has_shisa_big_66) at_win_rate = 0.66;
+                            }
+                            if (Math.random() < at_win_rate) { total_in += AT_IN + PULLBACK_IN; total_out += AT_OUT + PULLBACK_OUT; }
+                            break; // どの戦略もBIG終了後はヤメ
+                        } else if (r_rd < RUNE_BIG_RATE + RUNE_CZ_RATE) {
+                            total_g += CZ_PLAY_G; total_in += CZ_PLAY_G * NORMAL_IN; total_out += CZ_PLAY_G * NORMAL_OUT;
+                            if (Math.random() < CZ_WIN_RATE) {
+                                let is_big = (Math.random() < BIG_RATIO);
+                                if (current_reg_through >= 3) is_big = true;
+                                if (!shisa_bonus_used && (has_shisa_big_win || has_shisa_big_66)) is_big = true;
+
+                                if (is_big) {
+                                    total_in += BIG_IN; total_out += BIG_OUT;
+                                    let at_win_rate = BIG_AT_RATE;
+                                    if (!shisa_bonus_used) {
+                                        if (has_shisa_big_win) at_win_rate = 1.0; if (has_shisa_big_66) at_win_rate = 0.66;
+                                    }
+                                    if (Math.random() < at_win_rate) { total_in += AT_IN + PULLBACK_IN; total_out += AT_OUT + PULLBACK_OUT; }
+                                    break;
+                                } else {
+                                    total_in += REG_IN; total_out += REG_OUT;
+                                    if (Math.random() < REG_AT_RATE) { 
+                                        total_in += AT_IN + PULLBACK_IN; total_out += AT_OUT + PULLBACK_OUT; 
+                                        break; 
+                                    } else {
+                                        shisa_bonus_used = true;
+                                        if (strategy === 0) {
+                                            current_reg_through++; current_total_through++; current_cz_through = 0; 
+                                            current_mode = get_next_mode(current_mode);
+                                            current_cycle = 1; current_pt = 0; total_g = 0; prev_600pt = false;
+                                            hit_cycle = get_target_cycle(current_mode);
+                                            current_cycle_target_pt = get_target_pt(current_cycle, current_mode, prev_600pt);
+                                            continue;
+                                        } else { 
+                                            break; // ツッパ以外はREG終了後即ヤメ
+                                        }
+                                    }
+                                }
+                            } else {
+                                // CZ失敗時のヤメ判定（無限ループ完全対策済み）
+                                if (strategy !== 0 && strategy !== 11) { 
+                                    break; // ツッパ(0)とボナまで(11)以外は絶対にループを抜けてヤメる
+                                } else {
+                                    current_cz_through++; current_total_through++; current_mode = get_next_mode(current_mode);
+                                    hit_cycle = get_target_cycle(current_mode); current_cycle = 1; current_pt = 0; prev_600pt = false;
+                                    current_cycle_target_pt = get_target_pt(current_cycle, current_mode, prev_600pt);
+                                    continue;
+                                }
+                            }
+                        } else {
+                            continue; // CZなしの通常ルーンドライブはそのまま再計算
+                        }
+                    }
+                }
+
+                // 見切りpt到達（CZまでいかずに即ヤメ）
+                if (is_shikiri_active && g_to_target <= g_to_ceiling) {
+                    let g_spent = g_to_target;
+                    total_g += g_spent; total_in += g_spent * NORMAL_IN; total_out += g_spent * NORMAL_OUT;
+                    break;
+                }
+
+                // 天井到達
+                if (total_g + g_to_target >= CEILING_G) {
+                    let g_spent = CEILING_G - total_g;
+                    total_in += g_spent * NORMAL_IN; total_out += g_spent * NORMAL_OUT;
+                    let randChoice = Math.random();
+                    let ceiling_choice = randChoice < 0.333 ? "BIG" : (randChoice < 0.666 ? "REG" : "AT");
+                    if (!shisa_bonus_used && (has_shisa_big_win || has_shisa_big_66)) ceiling_choice = "BIG";
+
+                    if (ceiling_choice === "BIG") {
+                        total_in += BIG_IN; total_out += BIG_OUT;
+                        let at_win_rate = BIG_AT_RATE;
+                        if (!shisa_bonus_used) {
+                            if (has_shisa_big_win) at_win_rate = 1.0; if (has_shisa_big_66) at_win_rate = 0.66;
+                        }
+                        if (Math.random() < at_win_rate) { total_in += AT_IN + PULLBACK_IN; total_out += AT_OUT + PULLBACK_OUT; }
+                        break;
+                    } else if (ceiling_choice === "REG") {
+                        total_in += REG_IN; total_out += REG_OUT;
+                        if (Math.random() < REG_AT_RATE) { 
+                            total_in += AT_IN + PULLBACK_IN; total_out += AT_OUT + PULLBACK_OUT; 
+                            break; 
+                        } else {
+                            if (strategy === 0) {
+                                current_reg_through++; current_total_through++; current_cz_through = 0; 
+                                current_mode = get_next_mode(current_mode);
+                                current_cycle = 1; current_pt = 0; total_g = 0; prev_600pt = false;
+                                hit_cycle = get_target_cycle(current_mode);
+                                current_cycle_target_pt = get_target_pt(current_cycle, current_mode, prev_600pt);
+                                continue;
+                            } else { 
+                                break; 
+                            }
+                        }
+                    } else {
+                        total_in += AT_IN + PULLBACK_IN; total_out += AT_OUT + PULLBACK_OUT; 
+                        break;
+                    }
+                }
+
+                // 周期到達時の処理
+                let g_spent = g_to_target + PRE_STAGE_G;
+                total_g += g_spent; total_in += g_spent * NORMAL_IN; total_out += g_spent * NORMAL_OUT;
+                
+                if (current_cycle < hit_cycle) {
+                    let stop = false;
+                    if (strategy === 1 && current_cycle >= start_cycle) stop = true;
+                    if (strategy === 2 && current_cycle >= start_cycle + 1) stop = true;
+                    if (strategy === 3 && current_cycle >= 2) stop = true; // 絶対周期2
+                    if (strategy === 4 && current_cycle >= 3) stop = true; // 絶対周期3
+                    if (strategy === 6 && current_cycle >= 1) stop = true; // 絶対周期1
+                    if (strategy === 5 || strategy === 7 || strategy === 8 || strategy === 9) { if (current_cycle >= start_cycle) stop = true; }
+
+                    if (stop) break; // ガセ前兆確認後に設定したヤメ時に達した場合はループを抜ける
+
+                    prev_600pt = (current_cycle_target_pt === 600); current_cycle++; current_pt = PRE_STAGE_G * PT_SPEED; 
+                    current_cycle_target_pt = get_target_pt(current_cycle, current_mode, prev_600pt);
+                    continue;
+                } else {
+                    total_g += CZ_PLAY_G; total_in += CZ_PLAY_G * NORMAL_IN; total_out += CZ_PLAY_G * NORMAL_OUT;
+                    if (Math.random() < CZ_WIN_RATE) {
+                        let is_big = (Math.random() < BIG_RATIO);
+                        if (current_reg_through >= 3) is_big = true;
+                        if (!shisa_bonus_used && (has_shisa_big_win || has_shisa_big_66)) is_big = true;
+
+                        if (is_big) {
+                            total_in += BIG_IN; total_out += BIG_OUT;
+                            let at_win_rate = BIG_AT_RATE;
+                            if (!shisa_bonus_used) {
+                                if (has_shisa_big_win) at_win_rate = 1.0; if (has_shisa_big_66) at_win_rate = 0.66;
+                            }
+                            if (Math.random() < at_win_rate) { total_in += AT_IN + PULLBACK_IN; total_out += AT_OUT + PULLBACK_OUT; }
+                            break;
+                        } else {
+                            total_in += REG_IN; total_out += REG_OUT;
+                            if (Math.random() < REG_AT_RATE) { 
+                                total_in += AT_IN + PULLBACK_IN; total_out += AT_OUT + PULLBACK_OUT; 
+                                break; 
+                            } else {
+                                shisa_bonus_used = true;
+                                if (strategy === 0) {
+                                    current_reg_through++; current_total_through++; current_cz_through = 0; 
+                                    current_mode = get_next_mode(current_mode);
+                                    current_cycle = 1; current_pt = 0; total_g = 0; prev_600pt = false;
+                                    hit_cycle = get_target_cycle(current_mode);
+                                    current_cycle_target_pt = get_target_pt(current_cycle, current_mode, prev_600pt);
+                                    continue;
+                                } else { 
+                                    break; 
+                                }
+                            }
+                        }
+                    } else {
+                        // CZ失敗時のヤメ判定
+                        if (strategy !== 0 && strategy !== 11) { 
+                            break; // ツッパ(0)とボナまで(11)以外は絶対にループを抜けてヤメる
+                        } else {
+                            current_cz_through++; current_total_through++; current_mode = get_next_mode(current_mode);
+                            hit_cycle = get_target_cycle(current_mode); current_cycle = 1; current_pt = 0; prev_600pt = false;
+                            current_cycle_target_pt = get_target_pt(current_cycle, current_mode, prev_600pt);
+                            continue;
+                        }
+                    }
+                }
+            } // END while(true)
+            
+            return { out: total_out, in: total_in, mode: initial_valid_mode };
+        }
+
+        function startSimulation() {
+            const s_cycle = parseInt(document.getElementById('cycle').value);
+            const s_pt = parseInt(document.getElementById('pts').value);
+            const is_prev_600 = document.getElementById('prev_600').checked;
+
+            if (s_cycle === 1 && s_pt >= 200) { alert("【入力エラー】1周期目の規定ポイントは最大200ptです。"); return; }
+            if (is_prev_600 && s_pt >= 400) { alert("【入力エラー】前回600pt到達時は、次回最大400ptが選ばれます。"); return; }
+            if (s_pt >= 600) { alert("【入力エラー】規定ポイントの最大は600ptです。"); return; }
+
+            let selected_shisa = [];
+            let checkboxes = document.querySelectorAll('input[name="shisa"]:checked');
+            checkboxes.forEach(cb => selected_shisa.push(cb.value));
+
+            if (selected_shisa.includes("天国濃厚") && s_cycle > 1) { alert("【入力エラー】天国濃厚示唆は1周期目でのみ有効です。"); return; }
+            if ((selected_shisa.includes("6周期当選否定") || selected_shisa.includes("5周期以内")) && s_cycle > 5) { alert("【入力エラー】すでに5周期を超えているため矛盾しています。"); return; }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+            
+            setTimeout(() => {
+                const s_g = parseInt(document.getElementById('games').value);
+                const cz_thru = parseInt(document.getElementById('cz_thru').value);
+                const reg_thru = parseInt(document.getElementById('reg_thru').value);
+                const total_thru = parseInt(document.getElementById('total_thru').value);
+                const rent = parseFloat(document.getElementById('rent_rate').value);
+                const exch = parseFloat(document.getElementById('exchange_rate').value);
+                const holding = parseFloat(document.getElementById('holding').value);
+                
+                const RENT_RATE = 1000.0 / rent;
+                const EXCH_RATE = 1000.0 / exch;
+
+                let results_temp = [];
+
+                for (let strat_id = 0; strat_id < 12; strat_id++) {
+                    let skip = false;
+                    
+                    if (s_pt >= 100 && strat_id === 7) skip = true;
+                    if (s_pt >= 200 && strat_id === 8) skip = true;
+                    if (s_pt >= 400 && strat_id === 9) skip = true;
+                    if (s_cycle > 3 && strat_id === 4) skip = true; // 絶対周期3
+                    if (s_cycle > 2 && strat_id === 3) skip = true; // 絶対周期2
+                    if (s_cycle > 1 && strat_id === 6) skip = true; // 絶対周期1
+                    if (s_cycle === 1 && (strat_id === 8 || strat_id === 9)) skip = true; 
+                    if (is_prev_600 && strat_id === 9) skip = true; 
+
+                    if (skip) continue;
+
+                    let t_out = 0, t_in = 0, t_yen = 0;
+                    let is_contradiction = false;
+                    const loop_count = 20000; 
+                    
+                    for (let i = 0; i < loop_count; i++) {
+                        let res = simulate_once(s_cycle, s_pt, s_g, cz_thru, reg_thru, total_thru, is_prev_600, strat_id, selected_shisa);
+                        if (res === null) { is_contradiction = true; break; }
+
+                        t_out += res.out; t_in += res.in;
+                        let run_cash_inv = Math.max(0, res.in - holding) * RENT_RATE;
+                        let run_final = Math.max(0, holding - res.in) + res.out;
+                        let run_yen = (run_final * EXCH_RATE) - run_cash_inv - (holding * EXCH_RATE);
+                        t_yen += run_yen;
+                    }
+
+                    if (is_contradiction) {
+                        document.getElementById('loading').style.display = 'none';
+                        alert("【矛盾エラー】選択された示唆の組み合わせ、または現在の周期の状態は、内部確率上あり得ない（矛盾している）ため解析できません。");
+                        return;
+                    }
+
+                    let ev = (t_out - t_in) / loop_count;
+                    let ev_yen = t_yen / loop_count;
+                    let kw = t_in > 0 ? (t_out / t_in) * 100 : 0;
+
+                    results_temp.push({
+                        name: STRATEGY_NAMES[strat_id],
+                        ev_yen: Math.round(ev_yen),
+                        kw: parseFloat(kw.toFixed(1))
+                    });
+                }
+
+                globalStrategyResults = results_temp;
+                showAllResults = false; 
+                
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('result').style.display = 'block';
+                
+                renderResults(); 
+                    
+            }, 100); 
+        }
+
+        function changeSort(mode) {
+            currentSortMode = mode;
+            document.getElementById('sort-ev').className = mode === 'ev' ? 'sort-tab active' : 'sort-tab';
+            document.getElementById('sort-kw').className = mode === 'kw' ? 'sort-tab active' : 'sort-tab';
+            renderResults();
+        }
+
+        function toggleViewAll() {
+            showAllResults = !showAllResults;
+            renderResults();
+        }
+
+        function renderResults() {
+            if (currentSortMode === 'ev') {
+                globalStrategyResults.sort((a, b) => b.ev_yen - a.ev_yen);
+            } else {
+                globalStrategyResults.sort((a, b) => b.kw - a.kw);
+            }
+
+            const best = globalStrategyResults[0];
+            const bestBox = document.getElementById('best-box');
+            const bestTitle = document.getElementById('best-title');
+            
+            const isNegative = (currentSortMode === 'ev' && best.ev_yen < 0) || (currentSortMode === 'kw' && best.kw < 100.0);
+            const sign = best.ev_yen > 0 ? '+' : '';
+
+            if (isNegative) {
+                bestBox.className = "best-box negative";
+                bestTitle.innerHTML = "⚠️ 警告：この条件は打つべきではありません";
+                document.getElementById('best-strategy-text').innerHTML = 
+                    `<span style="font-size:0.9rem; font-weight:normal; display:block; margin-bottom:5px;">どうしても打つなら被害が一番少ない以下の撤退ラインを推奨します：</span>
+                    「${best.name}」<br><span style="font-size:1.4rem; font-weight:bold;">期待値: ${sign}${best.ev_yen.toLocaleString()}円</span> / 機械割: ${best.kw.toFixed(1)}%`;
+            } else {
+                bestBox.className = "best-box";
+                bestTitle.innerHTML = "推奨する最高の立ち回り";
+                document.getElementById('best-strategy-text').innerHTML = 
+                    `「${best.name}」<br><span style="font-size:1.4rem; font-weight:bold; color:#e63946;">期待値: ${sign}${best.ev_yen.toLocaleString()}円</span> / 機械割: ${best.kw.toFixed(1)}%`;
+            }
+
+            const tbody = document.getElementById('rank-table-body');
+            tbody.innerHTML = "";
+            
+            let displayCount = showAllResults ? globalStrategyResults.length : Math.min(3, globalStrategyResults.length);
+            
+            for (let i = 0; i < displayCount; i++) {
+                let res = globalStrategyResults[i];
+                let rowSign = res.ev_yen > 0 ? '+' : '';
+                let tr = document.createElement('tr');
+                tr.className = `rank-row-${i}`;
+                tr.innerHTML = `
+                    <td>${i + 1}位</td>
+                    <td style="text-align:left; font-size:0.8rem;">${res.name}</td>
+                    <td style="color:${res.ev_yen > 0 ? '#b85c00' : '#dc3545'}; font-weight:bold;">${rowSign}${res.ev_yen.toLocaleString()}円</td>
+                    <td style="color:${res.kw >= 100 ? '#b85c00' : '#dc3545'};">${res.kw.toFixed(1)}%</td>
+                `;
+                tbody.appendChild(tr);
+            }
+
+            const toggleBtn = document.getElementById('toggle-view-btn');
+            if (globalStrategyResults.length <= 3) {
+                toggleBtn.style.display = 'none';
+            } else {
+                toggleBtn.style.display = 'block';
+                toggleBtn.innerText = showAllResults ? '▲ 上位3件のみ表示' : '▼ すべての立ち回りを見る';
+            }
+        }
+    </script>
+</body>
+</html>
